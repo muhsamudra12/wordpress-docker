@@ -1,0 +1,54 @@
+version: "3.8"
+
+services:
+  db:
+    image: mysql:5.7
+    container_name: mysql_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: password_admin
+      MYSQL_DATABASE: wordpress_db
+      MYSQL_USER: user_wp
+      MYSQL_PASSWORD: password_wp
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - wp_network
+
+  wordpress:
+    depends_on:
+      - db
+      - redis
+    image: wordpress:latest
+    container_name: wordpress_app
+    ports:
+      - "8000:80"
+    restart: always
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: user_wp
+      WORDPRESS_DB_PASSWORD: password_wp
+      WORDPRESS_DB_NAME: wordpress_db
+      # Konfigurasi tambahan untuk Redis (Bonus)
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_REDIS_HOST', 'redis');
+        define('WP_REDIS_PORT', 6379);
+    volumes:
+      - wp_data:/var/www/html
+    networks:
+      - wp_network
+
+  redis:
+    image: redis:alpine
+    container_name: redis_cache
+    restart: always
+    networks:
+      - wp_network
+
+volumes:
+  db_data:
+  wp_data:
+
+networks:
+  wp_network:
+    driver: bridge
